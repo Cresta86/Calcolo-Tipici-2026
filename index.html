@@ -1,0 +1,1178 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calcolatore Pesi Strutture</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-soft: #253449;
+      --line: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --blue: #2563eb;
+      --blue-soft: #1d4ed8;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --paper: #ffffff;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px clamp(16px, 4vw, 32px);
+      background: rgba(30, 41, 59, 0.96);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      min-width: 220px;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      background: var(--blue);
+      font-weight: 900;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: 20px; }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      overflow-x: auto;
+      background: #111827;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .tab {
+      border: 0;
+      border-radius: 6px;
+      padding: 10px 14px;
+      color: var(--muted);
+      background: transparent;
+      font-weight: 800;
+      font-size: 13px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .tab.active {
+      color: #93c5fd;
+      background: var(--panel);
+    }
+
+    .tab.print.active {
+      color: white;
+      background: var(--blue);
+    }
+
+    main {
+      width: min(1120px, calc(100% - 32px));
+      margin: 28px auto;
+    }
+
+    .stack { display: grid; gap: 24px; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .card-pad { padding: 24px; }
+    .section-title {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .viewer {
+      height: 350px;
+      position: relative;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: #0b1222;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .viewer.dragging { cursor: grabbing; }
+    .view-controls {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      z-index: 2;
+      display: grid;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+
+    .view-controls button {
+      min-width: 72px;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      padding: 9px 12px;
+      color: var(--muted);
+      background: transparent;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .view-controls button:last-child { border-bottom: 0; }
+    .view-controls button.active { color: #60a5fa; background: #0f172a; }
+
+    .summary {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+    }
+
+    .summary-total {
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      text-align: center;
+      background: var(--blue);
+    }
+
+    .summary-total .label {
+      color: #bfdbfe;
+      font-size: 12px;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .summary-total .value {
+      font-size: 42px;
+      line-height: 1;
+      font-weight: 950;
+      margin-top: 8px;
+    }
+
+    .summary-split {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      align-items: center;
+      gap: 0;
+      padding: 24px;
+    }
+
+    .metric {
+      text-align: center;
+      min-width: 0;
+      padding: 6px 10px;
+      border-left: 1px solid var(--line);
+    }
+
+    .metric:first-child { border-left: 0; }
+    .metric .k {
+      color: #64748b;
+      font-size: 10px;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+    .metric .v {
+      margin-top: 5px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 18px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .row:last-child { border-bottom: 0; }
+    label {
+      color: #cbd5e1;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    input, select {
+      width: 100%;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 9px 10px;
+      color: var(--text);
+      background: #0f172a;
+      outline: none;
+    }
+
+    input:focus, select:focus { border-color: #60a5fa; }
+    .row input, .row select {
+      width: 128px;
+      text-align: right;
+    }
+
+    .check-list { display: grid; gap: 12px; }
+    .check {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .check input { width: 16px; height: 16px; }
+    .legs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .leg {
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: var(--muted);
+      background: #0f172a;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .leg.active {
+      color: white;
+      border-color: #60a5fa;
+      background: var(--blue);
+    }
+
+    .profile {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #172033;
+    }
+
+    .profile-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .profile small, .muted {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .profile-foot {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+
+    .notice {
+      display: none;
+      padding: 14px 16px;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 8px;
+      color: #fcd34d;
+      background: rgba(245, 158, 11, 0.12);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .notice.show { display: block; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    th {
+      color: #cbd5e1;
+      background: #0f172a;
+      text-align: left;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    td.num, th.num { text-align: right; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+    tr.total-row td {
+      color: white;
+      background: rgba(37, 99, 235, 0.22);
+      border-top: 2px solid #3b82f6;
+      font-weight: 950;
+      font-size: 18px;
+    }
+
+    .formula {
+      padding: 16px;
+      border-radius: 8px;
+      background: #0f172a;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: #cbd5e1;
+      margin-top: 10px;
+    }
+
+    .paper {
+      color: #0f172a;
+      background: white;
+      padding: 34px;
+      border-radius: 8px;
+    }
+
+    .paper .muted { color: #64748b; }
+    .paper h2 { border-bottom: 2px solid #cbd5e1; padding-bottom: 6px; margin-bottom: 12px; }
+    .paper table th {
+      color: #0f172a;
+      background: #e2e8f0;
+      border-color: #94a3b8;
+    }
+    .paper table td { border-color: #cbd5e1; }
+    .print-button {
+      border: 0;
+      border-radius: 8px;
+      padding: 11px 16px;
+      color: white;
+      background: var(--blue);
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    [hidden] { display: none !important; }
+
+    @media (max-width: 820px) {
+      .app-header { align-items: stretch; flex-direction: column; }
+      .grid-2, .grid-3, .summary { grid-template-columns: 1fr; }
+      .summary-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metric:nth-child(odd) { border-left: 0; }
+      .row { align-items: stretch; flex-direction: column; gap: 8px; }
+      .row input, .row select { width: 100%; text-align: left; }
+      main { width: min(100% - 20px, 1120px); margin: 16px auto; }
+    }
+
+    @media print {
+      body { background: white; }
+      .app-header, .print-button, .screen-only { display: none !important; }
+      main { width: 100%; margin: 0; }
+      .paper { padding: 0; border-radius: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark">kg</div>
+      <h1>Calcolatore Pesi Strutture</h1>
+    </div>
+    <nav class="tabs" aria-label="Sezioni">
+      <button class="tab active" data-tab="dashboard">DASHBOARD</button>
+      <button class="tab" data-tab="report">DISTINTA BASE</button>
+      <button class="tab" data-tab="calculations">FORMULARIO</button>
+      <button class="tab print" data-tab="print">STAMPA RIEPILOGO</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="dashboard" class="stack">
+      <div class="card">
+        <div id="viewer" class="viewer">
+          <div class="view-controls">
+            <button data-view="iso" class="active">ISO</button>
+            <button data-view="top">SOPRA</button>
+            <button data-view="front">FRONTE</button>
+            <button data-zoom="in">+</button>
+            <button data-zoom="out">-</button>
+          </div>
+          <svg id="modelSvg" viewBox="0 0 800 350" width="100%" height="100%" aria-label="Modello 3D"></svg>
+        </div>
+      </div>
+
+      <div id="warning" class="notice"></div>
+
+      <div class="card summary">
+        <div class="summary-total">
+          <div>
+            <div class="label">Peso Totale Stimato</div>
+            <div><span id="pesoTotaleMain" class="value">0.0</span> kg</div>
+            <div class="muted" id="summaryMag">Inclusa maggiorazione 4%</div>
+          </div>
+        </div>
+        <div class="summary-split">
+          <div class="metric"><div class="k">Telaio</div><div class="v"><span id="sumTelaio">0.0</span> kg</div></div>
+          <div class="metric"><div class="k">Copertura</div><div class="v"><span id="sumCover">0.0</span> kg</div></div>
+          <div class="metric"><div class="k">Parapetto</div><div class="v"><span id="sumRail">0.0</span> kg</div></div>
+          <div class="metric"><div class="k">Maggioraz.</div><div class="v">+<span id="sumMag">0.0</span> kg</div></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card card-pad">
+          <h2 class="section-title">Geometria e Opzioni</h2>
+          <div class="row"><label for="dimX">L_X lato lungo [mm]</label><input id="dimX" type="number" min="1" value="1000"></div>
+          <div class="row"><label for="dimY">L_Y lato corto [mm]</label><input id="dimY" type="number" min="1" value="1000"></div>
+          <div class="row"><label for="height">H_Z gambe [mm]</label><input id="height" type="number" min="1" value="1000"></div>
+          <div class="row"><label for="railLen">Lunghezza passamano [mm]</label><input id="railLen" type="number" min="0" value="750"></div>
+          <div class="row">
+            <label for="maggiorazione">Maggiorazione [%]</label>
+            <select id="maggiorazione">
+              <option value="0">0%</option>
+              <option value="4" selected>4% Ponte</option>
+              <option value="6">6% Cofano</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card card-pad">
+          <h2 class="section-title">Topologia Interna</h2>
+          <div class="check-list">
+            <label class="check"><input type="checkbox" data-beam="6">Traverso asse Y centrale</label>
+            <label class="check"><input type="checkbox" data-beam="5" checked>Traverso asse X longherone</label>
+            <label class="check"><input type="checkbox" data-beam="7">Extra Y L/4</label>
+            <label class="check"><input type="checkbox" data-beam="8">Extra Y 3L/4</label>
+          </div>
+          <div style="margin-top: 28px;">
+            <h3 class="section-title">Gambe Attive</h3>
+            <div id="legs" class="legs"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-pad">
+        <h2 class="section-title">Copertura</h2>
+        <div class="grid-2">
+          <div>
+            <label for="coveringType">Tipologia di copertura</label>
+            <select id="coveringType"></select>
+          </div>
+          <div>
+            <label for="deckDir">Orditura disegno 3D</label>
+            <select id="deckDir">
+              <option value="x">Paralleli all'asse X</option>
+              <option value="y">Paralleli all'asse Y</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-pad">
+        <h2 class="section-title">Profili Telaio</h2>
+        <div id="profilesGrid" class="grid-3"></div>
+      </div>
+    </section>
+
+    <section id="report" class="card card-pad" hidden>
+      <h2>Distinta Base Materiali</h2>
+      <p class="muted" style="margin-top: 4px; margin-bottom: 18px;">Computo metrico calcolato in base alla geometria impostata</p>
+      <div id="reportTable"></div>
+    </section>
+
+    <section id="calculations" class="card card-pad" hidden>
+      <h2>Formulario Pesi</h2>
+      <p class="muted" style="margin-top: 4px; margin-bottom: 24px;">Logiche corrette del computo metrico</p>
+      <div class="stack">
+        <div>
+          <h3>1. Pesi lineari</h3>
+          <p class="muted">Travi, traversi e gambe usano la lunghezza reale in metri per il peso specifico lineare del profilo.</p>
+          <div class="formula">Peso elemento [kg] = Lunghezza [m] x Peso specifico [kg/m]</div>
+        </div>
+        <div>
+          <h3>2. Copertura</h3>
+          <p class="muted">La copertura è calcolata sull'area in pianta del modulo.</p>
+          <div class="formula">Peso copertura [kg] = (X [mm] x Y [mm] / 1.000.000) x kg/mq</div>
+        </div>
+        <div>
+          <h3>3. Parapetto corretto</h3>
+          <p class="muted">Il numero di piantoni ora coincide con il modello 3D: 2 piantoni estremi più piantoni interni a passo indicativo 800 mm.</p>
+          <div class="formula">Tubi [m] = 2 x lunghezza parapetto [m] + numero piantoni x 1,10</div>
+        </div>
+        <div>
+          <h3>4. Battipiede</h3>
+          <p class="muted">Il battipiede resta calcolato sui due lati completi X + Y, come mostrato nel modello.</p>
+          <div class="formula">Battipiede [kg] = (X [m] + Y [m]) x 4,7 kg/m</div>
+        </div>
+        <div>
+          <h3>5. Maggiorazione</h3>
+          <div class="formula">Totale [kg] = Subtotale x (1 + maggiorazione / 100)</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="print" hidden>
+      <div class="paper">
+        <div style="display: flex; justify-content: space-between; gap: 16px; align-items: end; border-bottom: 2px solid #0f172a; padding-bottom: 16px; margin-bottom: 28px;">
+          <div>
+            <h2 style="font-size: 28px; border: 0; padding: 0; margin: 0;">Scheda Riepilogativa</h2>
+            <p class="muted" id="printDate"></p>
+          </div>
+          <button class="print-button" onclick="window.print()">Stampa PDF</button>
+        </div>
+        <div class="grid-2" style="margin-bottom: 28px;">
+          <div>
+            <h2>Dati Geometrici Principali</h2>
+            <div id="printGeometry"></div>
+          </div>
+          <div>
+            <h2>Sintesi Pesi Totali</h2>
+            <div id="printSummary"></div>
+          </div>
+        </div>
+        <h2>Distinta Base Materiali</h2>
+        <div id="printTable"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const profiles = {
+      ang_60x40x6: { name: 'Angolare 60x40x6', kg_m: 4.43 },
+      ang_60x60x6: { name: 'Angolare 60x60x6', kg_m: 5.42 },
+      ang_80x80x8: { name: 'Angolare 80x80x8', kg_m: 9.66 },
+      elle_100x60x6: { name: 'Elle 100x60x6', kg_m: 7.34 },
+      elle_110x80x8: { name: 'Elle 110x80x8', kg_m: 11.50 },
+      elle_130x60x6: { name: 'Elle 130x60x6', kg_m: 8.71 },
+      elle_150x60x6: { name: 'Elle 150x60x6', kg_m: 9.65 },
+      elle_150x80x8: { name: 'Elle 150x80x8', kg_m: 14.00 },
+      ipe_120: { name: 'IPE 120', kg_m: 10.40 }
+    };
+
+    const covers = {
+      lam_5_2: { name: 'Lamiera piana 5+2', kg_mq: 42.0 },
+      lam_8_2: { name: 'Lamiera piana 8+2', kg_mq: 66.0 },
+      grigliato: { name: 'Grigliato a ponte', kg_mq: 34.0 },
+      doga_2t: { name: 'Doga 2T passo 250mm', kg_mq: 62.2 },
+      doga_5t: { name: 'Doga 5T passo 200mm', kg_mq: 67.2 },
+      doga_zinc: { name: 'Doga commerciale zincata', kg_mq: 23.0 }
+    };
+
+    const state = {
+      tab: 'dashboard',
+      viewMode: 'iso',
+      rotZ: -45,
+      rotX: 60,
+      zoom: 1,
+      activeLegs: new Set(['A', 'C']),
+      activeBeams: new Set(['5']),
+      profileMap: {
+        prof1: 'elle_100x60x6',
+        prof2: 'ang_60x60x6',
+        prof3: 'elle_100x60x6',
+        prof4: 'ang_60x60x6',
+        prof5: 'ang_60x60x6',
+        prof6: 'ang_60x60x6',
+        prof7: 'ang_60x60x6',
+        prof8: 'ang_60x60x6',
+        profLegs: 'ang_60x60x6'
+      },
+      dragging: false,
+      last: { x: 0, y: 0 }
+    };
+
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+    const fmt = (value, digits = 1) => Number(value || 0).toFixed(digits);
+    const m = (mm) => mm / 1000;
+
+    function positiveNumber(id) {
+      const raw = parseFloat($(id).value);
+      return Number.isFinite(raw) && raw > 0 ? raw : 0;
+    }
+
+    function nonNegativeNumber(id) {
+      const raw = parseFloat($(id).value);
+      return Number.isFinite(raw) && raw >= 0 ? raw : 0;
+    }
+
+    function weight(profileKey, lengthMm) {
+      return (profiles[profileKey]?.kg_m || 0) * m(lengthMm);
+    }
+
+    function calculate() {
+      const safeX = positiveNumber('#dimX');
+      const safeY = positiveNumber('#dimY');
+      const safeH = positiveNumber('#height');
+      const requestedRail = nonNegativeNumber('#railLen');
+      const effectiveRail = Math.min(requestedRail, safeX);
+      const magPerc = parseFloat($('#maggiorazione').value) || 0;
+      const coveringType = $('#coveringType').value;
+      const totalAreaM2 = safeX * safeY / 1000000;
+
+      const has = (id) => state.activeBeams.has(id);
+      const w1 = weight(state.profileMap.prof1, safeX);
+      const w2 = weight(state.profileMap.prof2, safeY);
+      const w3 = weight(state.profileMap.prof3, safeX);
+      const w4 = weight(state.profileMap.prof4, safeY);
+      const w5 = has('5') ? weight(state.profileMap.prof5, safeX) : 0;
+      const w6 = has('6') ? weight(state.profileMap.prof6, safeY) : 0;
+      const w7 = has('7') ? weight(state.profileMap.prof7, safeY) : 0;
+      const w8 = has('8') ? weight(state.profileMap.prof8, safeY) : 0;
+      const legSingle = weight(state.profileMap.profLegs, safeH);
+      const wLegs = legSingle * state.activeLegs.size;
+      const frameWeight = w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + wLegs;
+
+      const coverWeight = (covers[coveringType]?.kg_mq || 0) * totalAreaM2;
+
+      const innerPosts = effectiveRail > 0 ? Math.max(1, Math.floor(effectiveRail / 800)) : 0;
+      const uprightCount = effectiveRail > 0 ? 2 + innerPosts : 0;
+      const tubeLengthM = effectiveRail > 0 ? m(effectiveRail) * 2 + uprightCount * 1.1 : 0;
+      const railWeight = tubeLengthM * 1.8;
+
+      const toeX = effectiveRail > 0 ? m(safeX) : 0;
+      const toeY = effectiveRail > 0 ? m(safeY) : 0;
+      const toeWeight = (toeX + toeY) * 4.7;
+      const railTotal = railWeight + toeWeight;
+
+      const subtotal = frameWeight + coverWeight + railTotal;
+      const magWeight = subtotal * magPerc / 100;
+      const total = subtotal + magWeight;
+      const bom = [];
+
+      function pushBom(row) {
+        const existing = bom.find((item) => item.tipologia === row.tipologia && item.lung_mq === row.lung_mq && item.kg_ml === row.kg_ml);
+        if (existing && Number.isFinite(existing.pezzi) && Number.isFinite(row.pezzi)) {
+          existing.pezzi += row.pezzi;
+          existing.tot_kg += row.tot_kg;
+        } else {
+          bom.push(row);
+        }
+      }
+
+      if (effectiveRail > 0) {
+        pushBom({ pezzi: 1, tipologia: 'TUBO 26,9X3,2 PASSAMANO E PIANTONI', lung_mq: fmt(tubeLengthM, 2), kg_ml: 1.8, tot_kg: railWeight });
+        pushBom({ pezzi: 1, tipologia: 'PIATTO 40X15 BATTIPIEDE LATO X COMPLETO', lung_mq: fmt(toeX, 2), kg_ml: 4.7, tot_kg: toeX * 4.7 });
+        pushBom({ pezzi: 1, tipologia: 'PIATTO 40X15 BATTIPIEDE LATO Y COMPLETO', lung_mq: fmt(toeY, 2), kg_ml: 4.7, tot_kg: toeY * 4.7 });
+      }
+
+      function processBeam(profileKey, lengthMm) {
+        if (!profileKey || lengthMm <= 0) return;
+        const profile = profiles[profileKey];
+        pushBom({
+          pezzi: 1,
+          tipologia: profile.name.toUpperCase(),
+          lung_mq: fmt(m(lengthMm), 2),
+          kg_ml: profile.kg_m,
+          tot_kg: profile.kg_m * m(lengthMm)
+        });
+      }
+
+      processBeam(state.profileMap.prof1, safeX);
+      processBeam(state.profileMap.prof3, safeX);
+      processBeam(state.profileMap.prof2, safeY);
+      processBeam(state.profileMap.prof4, safeY);
+      if (has('5')) processBeam(state.profileMap.prof5, safeX);
+      if (has('6')) processBeam(state.profileMap.prof6, safeY);
+      if (has('7')) processBeam(state.profileMap.prof7, safeY);
+      if (has('8')) processBeam(state.profileMap.prof8, safeY);
+
+      if (state.activeLegs.size > 0 && safeH > 0) {
+        const profile = profiles[state.profileMap.profLegs];
+        pushBom({
+          pezzi: state.activeLegs.size,
+          tipologia: profile.name.toUpperCase(),
+          lung_mq: fmt(m(safeH), 2),
+          kg_ml: profile.kg_m,
+          tot_kg: state.activeLegs.size * profile.kg_m * m(safeH)
+        });
+      }
+
+      if (coveringType && safeX > 0 && safeY > 0) {
+        bom.push({
+          pezzi: '-',
+          tipologia: covers[coveringType].name.toUpperCase(),
+          lung_mq: fmt(totalAreaM2, 2),
+          kg_ml: covers[coveringType].kg_mq,
+          tot_kg: coverWeight
+        });
+      }
+
+      return {
+        safeX, safeY, safeH, requestedRail, effectiveRail, magPerc, coveringType, totalAreaM2,
+        w: { w1, w2, w3, w4, w5, w6, w7, w8, legSingle },
+        frameWeight, coverWeight, innerPosts, uprightCount, tubeLengthM, railWeight, toeX, toeY,
+        toeWeight, railTotal, subtotal, magWeight, total, bom
+      };
+    }
+
+    function renderProfileControls(calc) {
+      const items = [
+        ['prof1', 'Lato lungo sup.', '1', calc.w.w1],
+        ['prof2', 'Lato corto dx', '2', calc.w.w2],
+        ['prof3', 'Lato lungo inf.', '3', calc.w.w3],
+        ['prof4', 'Lato corto sx', '4', calc.w.w4],
+        state.activeBeams.has('5') && ['prof5', 'Longherone asse X', '5', calc.w.w5],
+        state.activeBeams.has('6') && ['prof6', 'Traverso asse Y 1/2', '6', calc.w.w6],
+        state.activeBeams.has('7') && ['prof7', 'Traverso asse Y L/4', '7', calc.w.w7],
+        state.activeBeams.has('8') && ['prof8', 'Traverso asse Y 3L/4', '8', calc.w.w8],
+        ['profLegs', 'Tutte le gambe', 'A...I', calc.w.legSingle * state.activeLegs.size]
+      ].filter(Boolean);
+
+      $('#profilesGrid').innerHTML = items.map(([key, label, parts, itemWeight]) => `
+        <div class="profile">
+          <div class="profile-head">
+            <label for="${key}">${label}</label>
+            <small>Rif: ${parts}</small>
+          </div>
+          <select id="${key}" data-profile="${key}">
+            ${Object.entries(profiles).map(([id, profile]) => `<option value="${id}" ${state.profileMap[key] === id ? 'selected' : ''}>${profile.name}</option>`).join('')}
+          </select>
+          <div class="profile-foot">
+            <span class="muted">Peso elemento</span>
+            <strong>${fmt(itemWeight)} kg</strong>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderBomTable(target, calc, paper = false) {
+      const subtotalRows = `
+        <tr><td colspan="4" class="num"><strong>Subtotale parziale</strong></td><td class="num"><strong>${fmt(calc.subtotal)}</strong></td></tr>
+        <tr><td colspan="4" class="num">Maggiorazione ${fmt(calc.magPerc, 0)}%</td><td class="num">+${fmt(calc.magWeight, 2)}</td></tr>
+        <tr class="total-row"><td colspan="4" class="num">PESO TOTALE STIMATO</td><td class="num">${fmt(calc.total)} kg</td></tr>
+      `;
+      $(target).innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Pezzi</th>
+              <th>Tipologia</th>
+              <th class="num">Lung/MQ</th>
+              <th class="num">kg/ml/mq</th>
+              <th class="num">Tot kg</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${calc.bom.map((item) => `
+              <tr>
+                <td>${item.pezzi}</td>
+                <td><strong>${item.tipologia}</strong></td>
+                <td class="num">${item.lung_mq}</td>
+                <td class="num">${fmt(item.kg_ml)}</td>
+                <td class="num"><strong>${fmt(item.tot_kg)}</strong></td>
+              </tr>
+            `).join('')}
+            ${paper ? '' : subtotalRows}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderPrint(calc) {
+      $('#printDate').textContent = `Pagliolo/struttura - Generato il ${new Date().toLocaleDateString('it-IT')}`;
+      $('#printGeometry').innerHTML = `
+        <p><strong>Lato lungo X:</strong> ${fmt(calc.safeX, 0)} mm</p>
+        <p><strong>Lato corto Y:</strong> ${fmt(calc.safeY, 0)} mm</p>
+        <p><strong>Altezza gambe Z:</strong> ${fmt(calc.safeH, 0)} mm</p>
+        <p><strong>Area in pianta:</strong> ${fmt(calc.totalAreaM2, 2)} mq</p>
+        <p><strong>Lungh. parapetto effettiva:</strong> ${fmt(calc.effectiveRail, 0)} mm</p>
+        <p><strong>Piantoni parapetto:</strong> ${calc.uprightCount}</p>
+        <p><strong>Battipiede:</strong> lato X + lato Y completi</p>
+      `;
+      $('#printSummary').innerHTML = `
+        <p><strong>Telaio strutturale:</strong> ${fmt(calc.frameWeight)} kg</p>
+        <p><strong>Copertura:</strong> ${fmt(calc.coverWeight)} kg</p>
+        <p><strong>Parapetto/battipiedi:</strong> ${fmt(calc.railTotal)} kg</p>
+        <p><strong>Subtotale netto:</strong> ${fmt(calc.subtotal)} kg</p>
+        <p><strong>Maggiorazione:</strong> +${fmt(calc.magWeight)} kg</p>
+        <p style="font-size: 20px;"><strong>PESO TOTALE:</strong> ${fmt(calc.total)} kg</p>
+      `;
+      renderBomTable('#printTable', calc, true);
+    }
+
+    function renderModel(calc) {
+      const svg = $('#modelSvg');
+      const ns = 'http://www.w3.org/2000/svg';
+      svg.innerHTML = '';
+      const safeX = Math.max(calc.safeX, 1);
+      const safeY = Math.max(calc.safeY, 1);
+      const safeH = Math.max(calc.safeH, 1);
+      const visualTop = safeH + (calc.effectiveRail > 0 ? 1051 : 1);
+      const maxExt = Math.max(safeX, safeY, visualTop, 1);
+      const scale = 160 / maxExt * state.zoom;
+      const faces = [];
+
+      function project(pt) {
+        const [x, y, z] = pt;
+        const px = x - safeX / 2;
+        const py = y - safeY / 2;
+        const pz = z - visualTop / 2;
+        const rz = state.rotZ * Math.PI / 180;
+        const rx = state.rotX * Math.PI / 180;
+        const x1 = px * Math.cos(rz) - py * Math.sin(rz);
+        const y1 = px * Math.sin(rz) + py * Math.cos(rz);
+        const z1 = pz;
+        const x2 = x1;
+        const y2 = y1 * Math.cos(rx) - z1 * Math.sin(rx);
+        const z2 = y1 * Math.sin(rx) + z1 * Math.cos(rx);
+        return { x: 400 + x2 * scale, y: 175 - z2 * scale, depth: -y2 };
+      }
+
+      function add(type, payload) {
+        faces.push({ type, ...payload });
+      }
+
+      function line(a, b, color, width = 2) {
+        const p1 = project(a);
+        const p2 = project(b);
+        add('line', { p1, p2, color, width, depth: (p1.depth + p2.depth) / 2 });
+      }
+
+      function polyline(points, color, width = 3) {
+        const pts = points.map(project);
+        add('polyline', { pts, color, width, depth: pts.reduce((s, p) => s + p.depth, 0) / pts.length });
+      }
+
+      function plate(poly, color, stroke = 'rgba(15, 23, 42, 0.6)') {
+        const center = poly.reduce((acc, p) => [acc[0] + p[0], acc[1] + p[1], acc[2] + p[2]], [0, 0, 0]).map(v => v / poly.length);
+        add('plate', { poly: poly.map(project), color, stroke, depth: project(center).depth });
+      }
+
+      function addBox(p, vx, vy, vz, isLeg = false) {
+        const addv = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+        const pts = [p, addv(p, vx), addv(addv(p, vx), vy), addv(p, vy), addv(p, vz), addv(addv(p, vx), vz), addv(addv(addv(p, vx), vy), vz), addv(addv(p, vy), vz)];
+        const base = isLeg ? [100, 116, 139] : [59, 130, 246];
+        const colors = [
+          `rgb(${Math.round(base[0] * .8)}, ${Math.round(base[1] * .8)}, ${Math.round(base[2] * .8)})`,
+          `rgb(${Math.round(base[0] * .65)}, ${Math.round(base[1] * .65)}, ${Math.round(base[2] * .65)})`,
+          `rgb(${base[0]}, ${base[1]}, ${base[2]})`
+        ];
+        [[0,1,5,4,0],[1,2,6,5,1],[2,3,7,6,0],[3,0,4,7,1],[0,1,2,3,2],[4,5,6,7,2]]
+          .forEach(([a,b,c,d,ci]) => plate([pts[a], pts[b], pts[c], pts[d]], colors[ci]));
+      }
+
+      const w = Math.max(60, maxExt * 0.035);
+      const t = w * 0.25;
+      const top = safeH;
+      const bot = safeH - w;
+      addBox([0,0,top], [safeX,0,0], [0,w,0], [0,0,-t]);
+      addBox([0,0,top-t], [safeX,0,0], [0,t,0], [0,0,-(w-t)]);
+      addBox([0,safeY,top], [safeX,0,0], [0,-w,0], [0,0,-t]);
+      addBox([0,safeY,top-t], [safeX,0,0], [0,-t,0], [0,0,-(w-t)]);
+      addBox([0,0,top], [0,safeY,0], [w,0,0], [0,0,-t]);
+      addBox([0,0,top-t], [0,safeY,0], [t,0,0], [0,0,-(w-t)]);
+      addBox([safeX,0,top], [0,safeY,0], [-w,0,0], [0,0,-t]);
+      addBox([safeX,0,top-t], [0,safeY,0], [-t,0,0], [0,0,-(w-t)]);
+      if (state.activeBeams.has('5')) {
+        addBox([0,safeY/2,top], [safeX,0,0], [0,w,0], [0,0,-t]);
+        addBox([0,safeY/2,top-t], [safeX,0,0], [0,t,0], [0,0,-(w-t)]);
+      }
+      if (state.activeBeams.has('6')) {
+        addBox([safeX/2,0,top], [w,0,0], [0,safeY,0], [0,0,-t]);
+        addBox([safeX/2,0,top-t], [t,0,0], [0,safeY,0], [0,0,-(w-t)]);
+      }
+      if (state.activeBeams.has('7')) {
+        addBox([safeX*0.25,0,top], [w,0,0], [0,safeY,0], [0,0,-t]);
+        addBox([safeX*0.25,0,top-t], [t,0,0], [0,safeY,0], [0,0,-(w-t)]);
+      }
+      if (state.activeBeams.has('8')) {
+        addBox([safeX*0.75,0,top], [w,0,0], [0,safeY,0], [0,0,-t]);
+        addBox([safeX*0.75,0,top-t], [t,0,0], [0,safeY,0], [0,0,-(w-t)]);
+      }
+
+      function addLeg(id, px, py, ux, uy) {
+        if (!state.activeLegs.has(id)) return;
+        addBox([px, py, 0], [ux*w, 0, 0], [0, uy*t, 0], [0, 0, bot], true);
+        addBox([px, py + uy*t, 0], [ux*t, 0, 0], [0, uy*(w-t), 0], [0, 0, bot], true);
+      }
+      addLeg('A', 0, safeY, 1, -1);
+      addLeg('B', safeX/2, safeY, 1, -1);
+      addLeg('C', safeX, safeY, -1, -1);
+      addLeg('H', 0, safeY/2, 1, 1);
+      addLeg('G', safeX/2, safeY/2, 1, 1);
+      addLeg('I', safeX, safeY/2, -1, 1);
+      addLeg('F', 0, 0, 1, 1);
+      addLeg('D', safeX/2, 0, 1, 1);
+      addLeg('E', safeX, 0, -1, 1);
+
+      const zCover = safeH + 1;
+      if (state.rotX > 10) {
+        const coverPoly = [[0,0,zCover], [safeX,0,zCover], [safeX,safeY,zCover], [0,safeY,zCover]];
+        const coverType = calc.coveringType;
+        const deckDir = $('#deckDir').value;
+
+        if (coverType === 'grigliato') {
+          const mainBars = 34;
+          const crossBars = 12;
+          const mainColor = '#dbeafe';
+          const crossColor = '#64748b';
+          if (deckDir === 'x') {
+            const stepY = safeY / mainBars;
+            const stepX = safeX / crossBars;
+            for (let y = 0; y <= safeY + 0.01; y += stepY) line([0, y, zCover], [safeX, y, zCover], mainColor, 2.1);
+            for (let x = 0; x <= safeX + 0.01; x += stepX) line([x, 0, zCover], [x, safeY, zCover], crossColor, 0.9);
+          } else {
+            const stepX = safeX / mainBars;
+            const stepY = safeY / crossBars;
+            for (let x = 0; x <= safeX + 0.01; x += stepX) line([x, 0, zCover], [x, safeY, zCover], mainColor, 2.1);
+            for (let y = 0; y <= safeY + 0.01; y += stepY) line([0, y, zCover], [safeX, y, zCover], crossColor, 0.9);
+          }
+          plate(coverPoly, 'rgba(148, 163, 184, 0.08)', 'rgba(203, 213, 225, 0.75)');
+        } else if (coverType.startsWith('doga')) {
+          const plankW = coverType === 'doga_5t' ? 200 : 250;
+          const gap = 4;
+          const slotSpacing = 70;
+          const plankFill = coverType === 'doga_zinc' ? 'rgba(203, 213, 225, 0.68)' : 'rgba(186, 230, 253, 0.58)';
+          const plankStroke = coverType === 'doga_zinc' ? '#94a3b8' : '#38bdf8';
+          const slotDark = 'rgba(15, 23, 42, 0.82)';
+          const slotLight = 'rgba(255, 255, 255, 0.5)';
+
+          if (deckDir === 'x') {
+            for (let y = 0; y < safeY; y += plankW) {
+              const yEnd = Math.min(y + plankW - gap, safeY);
+              if (yEnd <= y) continue;
+              plate([[0, y, zCover], [safeX, y, zCover], [safeX, yEnd, zCover], [0, yEnd, zCover]], plankFill, plankStroke);
+              const y1 = y + (yEnd - y) * 0.18;
+              const y2 = y + (yEnd - y) * 0.82;
+              for (let x = slotSpacing / 2; x < safeX; x += slotSpacing) {
+                line([x - 3, y1, zCover + 0.5], [x - 3, y2, zCover + 0.5], slotLight, 3.4);
+                line([x, y1, zCover + 0.5], [x, y2, zCover + 0.5], slotDark, 2.3);
+              }
+            }
+          } else {
+            for (let x = 0; x < safeX; x += plankW) {
+              const xEnd = Math.min(x + plankW - gap, safeX);
+              if (xEnd <= x) continue;
+              plate([[x, 0, zCover], [xEnd, 0, zCover], [xEnd, safeY, zCover], [x, safeY, zCover]], plankFill, plankStroke);
+              const x1 = x + (xEnd - x) * 0.18;
+              const x2 = x + (xEnd - x) * 0.82;
+              for (let y = slotSpacing / 2; y < safeY; y += slotSpacing) {
+                line([x1, y - 3, zCover + 0.5], [x2, y - 3, zCover + 0.5], slotLight, 3.4);
+                line([x1, y, zCover + 0.5], [x2, y, zCover + 0.5], slotDark, 2.3);
+              }
+            }
+          }
+        } else {
+          const isThick = coverType === 'lam_8_2';
+          plate(coverPoly, isThick ? 'rgba(100, 116, 139, 0.58)' : 'rgba(148, 163, 184, 0.38)', isThick ? 'rgba(226, 232, 240, 0.9)' : 'rgba(203, 213, 225, 0.65)');
+          const ribCount = isThick ? 8 : 5;
+          const ribColor = isThick ? 'rgba(226, 232, 240, 0.48)' : 'rgba(226, 232, 240, 0.32)';
+          for (let i = 1; i < ribCount; i++) {
+            const y = safeY * i / ribCount;
+            line([0, y, zCover + 0.5], [safeX, y, zCover + 0.5], ribColor, isThick ? 1.4 : 1);
+          }
+        }
+      }
+
+      if (calc.effectiveRail > 0) {
+        const zBase = safeH + 1;
+        const zMid = zBase + 550;
+        const zTop = zBase + 1050;
+        const zToe = zBase + 150;
+        const renderLen = calc.effectiveRail;
+        const startX = (safeX - renderLen) / 2;
+        const endX = startX + renderLen;
+        const radius = Math.min(100, renderLen / 4);
+        const tube = '#f8fafc';
+        polyline([
+          [startX + radius, safeY, zMid],
+          [endX - radius, safeY, zMid],
+          [endX, safeY, zMid + radius],
+          [endX, safeY, zTop - radius],
+          [endX - radius, safeY, zTop],
+          [startX + radius, safeY, zTop],
+          [startX, safeY, zTop - radius],
+          [startX, safeY, zMid + radius],
+          [startX + radius, safeY, zMid]
+        ], tube, 3.5);
+        const post1 = startX + radius;
+        const post2 = endX - radius;
+        line([post1, safeY, zBase], [post1, safeY, zTop], tube, 2.5);
+        line([post2, safeY, zBase], [post2, safeY, zTop], tube, 2.5);
+        const step = (post2 - post1) / (calc.innerPosts + 1);
+        for (let i = 1; i <= calc.innerPosts; i++) {
+          const px = post1 + i * step;
+          line([px, safeY, zBase], [px, safeY, zTop], tube, 2.5);
+        }
+        plate([[0, safeY, zBase], [safeX, safeY, zBase], [safeX, safeY, zToe], [0, safeY, zToe]], 'rgba(245, 158, 11, 0.86)', '#d97706');
+        plate([[0, 0, zBase], [0, safeY, zBase], [0, safeY, zToe], [0, 0, zToe]], 'rgba(245, 158, 11, 0.86)', '#d97706');
+      }
+
+      faces.sort((a, b) => a.depth - b.depth);
+      faces.forEach((face) => {
+        let el;
+        if (face.type === 'plate') {
+          el = document.createElementNS(ns, 'polygon');
+          el.setAttribute('points', face.poly.map(p => `${p.x},${p.y}`).join(' '));
+          el.setAttribute('fill', face.color);
+          el.setAttribute('stroke', face.stroke);
+          el.setAttribute('stroke-width', '1');
+          el.setAttribute('stroke-linejoin', 'round');
+        } else if (face.type === 'line') {
+          el = document.createElementNS(ns, 'line');
+          el.setAttribute('x1', face.p1.x);
+          el.setAttribute('y1', face.p1.y);
+          el.setAttribute('x2', face.p2.x);
+          el.setAttribute('y2', face.p2.y);
+          el.setAttribute('stroke', face.color);
+          el.setAttribute('stroke-width', face.width);
+          el.setAttribute('stroke-linecap', 'round');
+        } else if (face.type === 'polyline') {
+          el = document.createElementNS(ns, 'polyline');
+          el.setAttribute('points', face.pts.map(p => `${p.x},${p.y}`).join(' '));
+          el.setAttribute('fill', 'none');
+          el.setAttribute('stroke', face.color);
+          el.setAttribute('stroke-width', face.width);
+          el.setAttribute('stroke-linejoin', 'round');
+          el.setAttribute('stroke-linecap', 'round');
+        }
+        if (el) svg.appendChild(el);
+      });
+    }
+
+    function update() {
+      const calc = calculate();
+      $('#pesoTotaleMain').textContent = fmt(calc.total);
+      $('#summaryMag').textContent = `Inclusa maggiorazione ${fmt(calc.magPerc, 0)}%`;
+      $('#sumTelaio').textContent = fmt(calc.frameWeight);
+      $('#sumCover').textContent = fmt(calc.coverWeight);
+      $('#sumRail').textContent = fmt(calc.railTotal);
+      $('#sumMag').textContent = fmt(calc.magWeight);
+
+      const warning = $('#warning');
+      const warnings = [];
+      if (calc.safeX === 0 || calc.safeY === 0 || calc.safeH === 0) warnings.push('Inserisci dimensioni maggiori di zero: con valori non validi i pesi geometrici vengono azzerati.');
+      if (calc.requestedRail > calc.safeX) warnings.push(`Il passamano richiesto e' ${fmt(calc.requestedRail, 0)} mm, ma il calcolo usa ${fmt(calc.effectiveRail, 0)} mm perche' non puo' superare il lato X.`);
+      warning.textContent = warnings.join(' ');
+      warning.classList.toggle('show', warnings.length > 0);
+
+      renderProfileControls(calc);
+      renderBomTable('#reportTable', calc);
+      renderPrint(calc);
+      renderModel(calc);
+    }
+
+    function setTab(tab) {
+      state.tab = tab;
+      $$('.tab').forEach((button) => button.classList.toggle('active', button.dataset.tab === tab));
+      ['dashboard', 'report', 'calculations', 'print'].forEach((id) => {
+        document.getElementById(id).hidden = id !== tab;
+      });
+      update();
+    }
+
+    function init() {
+      $('#coveringType').innerHTML = Object.entries(covers).map(([id, cover]) => `<option value="${id}">${cover.name}</option>`).join('');
+      $('#legs').innerHTML = ['A','B','C','D','E','F','G','H','I'].map((id) => `<button class="leg ${state.activeLegs.has(id) ? 'active' : ''}" data-leg="${id}" title="Gamba ${id}">${id}</button>`).join('');
+
+      document.body.addEventListener('input', (event) => {
+        const profileKey = event.target.dataset.profile;
+        if (profileKey) state.profileMap[profileKey] = event.target.value;
+        const beam = event.target.dataset.beam;
+        if (beam) event.target.checked ? state.activeBeams.add(beam) : state.activeBeams.delete(beam);
+        update();
+      });
+
+      document.body.addEventListener('change', update);
+      document.body.addEventListener('click', (event) => {
+        const tab = event.target.dataset.tab;
+        if (tab) setTab(tab);
+        const leg = event.target.dataset.leg;
+        if (leg) {
+          state.activeLegs.has(leg) ? state.activeLegs.delete(leg) : state.activeLegs.add(leg);
+          event.target.classList.toggle('active', state.activeLegs.has(leg));
+          update();
+        }
+        const view = event.target.dataset.view;
+        if (view) {
+          state.viewMode = view;
+          if (view === 'iso') { state.rotX = 60; state.rotZ = -45; }
+          if (view === 'top') { state.rotX = 90; state.rotZ = 0; }
+          if (view === 'front') { state.rotX = 0; state.rotZ = 0; }
+          $$('.view-controls button[data-view]').forEach((button) => button.classList.toggle('active', button.dataset.view === view));
+          update();
+        }
+        const zoom = event.target.dataset.zoom;
+        if (zoom) {
+          state.zoom = zoom === 'in' ? Math.min(5, state.zoom * 1.2) : Math.max(0.2, state.zoom / 1.2);
+          update();
+        }
+      });
+
+      const viewer = $('#viewer');
+      viewer.addEventListener('wheel', (event) => {
+        event.preventDefault();
+        state.zoom = event.deltaY > 0 ? Math.max(0.2, state.zoom * 0.9) : Math.min(5, state.zoom * 1.1);
+        update();
+      }, { passive: false });
+      viewer.addEventListener('mousedown', (event) => {
+        state.dragging = true;
+        state.last = { x: event.clientX, y: event.clientY };
+        viewer.classList.add('dragging');
+      });
+      window.addEventListener('mousemove', (event) => {
+        if (!state.dragging) return;
+        const dx = event.clientX - state.last.x;
+        const dy = event.clientY - state.last.y;
+        state.rotZ = (state.rotZ + dx * 0.5) % 360;
+        state.rotX = Math.max(0, Math.min(90, state.rotX - dy * 0.5));
+        state.last = { x: event.clientX, y: event.clientY };
+        state.viewMode = 'custom';
+        $$('.view-controls button[data-view]').forEach((button) => button.classList.remove('active'));
+        update();
+      });
+      window.addEventListener('mouseup', () => {
+        state.dragging = false;
+        viewer.classList.remove('dragging');
+      });
+
+      update();
+    }
+
+    init();
+  </script>
+</body>
+</html>
